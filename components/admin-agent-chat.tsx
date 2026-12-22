@@ -10,61 +10,50 @@
  *
  * Workshop docs: https://ship-sf-agent-foundations-docs.vercel.app/docs/admin-setup
  */
-import { useState } from "react";
-import {
-  Conversation,
-  ConversationContent,
-  ConversationScrollButton,
-} from "@/components/ai-elements/conversation";
-import {
-  PromptInput,
-  PromptInputBody,
-  PromptInputFooter,
-  type PromptInputMessage,
-  PromptInputSubmit,
-  PromptInputTextarea,
-  PromptInputTools,
-} from "@/components/ai-elements/prompt-input";
-import { Suggestion, Suggestions } from "@/components/ai-elements/suggestion";
+import Link from "next/link";
+import { AdminToolPart } from "@/components/admin/tool-part";
+import { ChatPanel } from "@/components/chat/chat-panel";
+import { Notice } from "@/components/chat/chat-status";
+import { isSignedOutError, useDurableChat } from "@/hooks/use-durable-chat";
+import type { AdminUIMessage } from "@/lib/admin-tools";
+
+export const ADMIN_CHAT_STORAGE_KEY = "admin-chat";
 
 const SUGGESTIONS = [
-  "Show me low-stock items",
+  "Which top sellers are low on stock?",
+  "Which products have the highest return rates?",
   "What were yesterday's top sellers?",
   "Summarize this week's revenue",
+  "Which open tickets are most urgent?",
 ];
 
 export function AdminAgentChat() {
-  const [input, setInput] = useState("");
-
-  const handleSubmit = (message: PromptInputMessage) => {};
+  const chat = useDurableChat<AdminUIMessage>({
+    api: "/api/admin/chat",
+    storageKey: ADMIN_CHAT_STORAGE_KEY,
+  });
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <Conversation className="flex-1">
-        <ConversationContent>{null}</ConversationContent>
-        <ConversationScrollButton />
-      </Conversation>
-
-      <div className="flex flex-col gap-3 border-t p-3">
-        <Suggestions>
-          {SUGGESTIONS.map((s) => (
-            <Suggestion key={s} suggestion={s} />
-          ))}
-        </Suggestions>
-        <PromptInput onSubmit={handleSubmit}>
-          <PromptInputBody>
-            <PromptInputTextarea
-              value={input}
-              onChange={(e) => setInput(e.currentTarget.value)}
-              placeholder="Ask the admin agent…"
-            />
-          </PromptInputBody>
-          <PromptInputFooter>
-            <PromptInputTools />
-            <PromptInputSubmit status="ready" disabled={!input.trim()} />
-          </PromptInputFooter>
-        </PromptInput>
-      </div>
-    </div>
+    <ChatPanel
+      chat={chat}
+      label="Store admin chat"
+      intro="Ask about sales, stock, returns, and support tickets. I can also remember how you like things done."
+      suggestions={SUGGESTIONS}
+      placeholder="Ask about your store"
+      renderToolPart={(part) => <AdminToolPart part={part} />}
+      problem={
+        isSignedOutError(chat.error) ? (
+          <div role="alert">
+            <Notice tone="error">
+              You&apos;re signed out.{" "}
+              <Link href="/admin/login" className="underline">
+                Sign in again
+              </Link>{" "}
+              to continue this conversation.
+            </Notice>
+          </div>
+        ) : undefined
+      }
+    />
   );
 }
