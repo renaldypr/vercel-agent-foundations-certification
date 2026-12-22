@@ -9,8 +9,9 @@
  * Workshop docs: https://ship-sf-agent-foundations-docs.vercel.app/docs/chat-agent
  */
 
-export const POST = async () =>
-  new Response(
-    "Not implemented yet — finish the chat-agent workshop step to enable this route.",
-    { status: 501 },
-  );
+import { startChat } from "@/lib/chat-server";
+import { shoppingChat } from "@/lib/workflows/chat-flow";
+
+export async function POST(request: Request) {
+  return startChat(request, "shopping-chat", shoppingChat);
+}
