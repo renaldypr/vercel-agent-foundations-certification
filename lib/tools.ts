@@ -8,9 +8,11 @@
  * Workshop docs: https://ship-sf-agent-foundations-docs.vercel.app/docs/tools
  */
 import { tool, type InferUITools, type UIMessage } from "ai";
+import { start } from "workflow/api";
 import { z } from "zod";
 import {
   getCategories,
+  getOrder,
   getProductById,
   getProductStock,
   getProductsPage,
@@ -18,6 +20,8 @@ import {
 import { formatPrice } from "./format";
 import { toToolFailure, type ToolFailure } from "./tool-errors";
 import type { Category, Product } from "./types";
+import { processReturn } from "./workflows/return-flow";
+import { HookConflictError } from "workflow/errors";
 
 const MAX_PAGE_SIZE = 100;
 
@@ -184,6 +188,73 @@ async function getProductDetailsStep({
   }
 }
 
+const returnOrderInput = z.object({
+  orderId: z
+    .string()
+    .trim()
+    .min(1)
+    .max(64)
+    .describe("The order number exactly as the shopper gave it."),
+  reason: z
+    .string()
+    .trim()
+    .min(3)
+    .max(500)
+    .describe("Why the shopper is returning the order, in their words."),
+});
+
+export type ReturnOrderOutput =
+  | {
+      status: "filed";
+      orderId: string;
+      alreadyInProgress: boolean;
+      items: { name: string; quantity: number }[];
+      total: string;
+    }
+  | { status: "not_eligible"; orderId: string; message: string }
+  | ToolFailure;
+
+async function returnOrderStep({
+  orderId,
+  reason,
+}: z.infer<typeof returnOrderInput>): Promise<ReturnOrderOutput> {
+  "use step";
+  try {
+    const order = await getOrder(orderId);
+
+    if (order.status !== "fulfilled") {
+      return {
+        status: "not_eligible",
+        orderId: order.id,
+        message: `Only fulfilled orders can be returned. This order is ${order.status}.`,
+      };
+    }
+
+    let alreadyInProgress = false;
+    try {
+      await start(processReturn, [{ orderId: order.id, reason }], {
+        hook: { token: `return:${order.id}` },
+      });
+    } catch (error) {
+      if (!HookConflictError.is(error)) throw error;
+      alreadyInProgress = true;
+    }
+
+    return {
+      status: "filed",
+      orderId: order.id,
+      alreadyInProgress,
+      items: order.items.map((item) => ({
+        name: item.product?.name ?? item.productId,
+        quantity: item.quantity,
+      })),
+      total: formatPrice(order.total, order.currency),
+    };
+  } catch (error) {
+    return toToolFailure(error);
+  }
+}
+
 export const searchProducts = tool({
   description:
     "Search or browse the product catalog. Filter by keyword, category, and maximum price.",
@@ -205,10 +276,18 @@ const getProductDetails = tool({
   execute: getProductDetailsStep,
 });
 
+const returnOrder = tool({
+  description:
+    "File a return for a whole order. Starts notifying the customer and pre-authorizing the refund. Call it once, after the shopper has given both the order number and the reason.",
+  inputSchema: returnOrderInput,
+  execute: returnOrderStep,
+});
+
 export const shoppingTools = {
   searchProducts,
   getAllCategories,
   getProductDetails,
+  returnOrder,
 };
 
 export type ShoppingUIMessage = UIMessage<

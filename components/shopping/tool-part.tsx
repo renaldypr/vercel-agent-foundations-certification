@@ -9,6 +9,7 @@ import {
 import { ProductDetails } from "@/components/shopping/product-details";
 import { ProductResults } from "@/components/shopping/product-results";
 import type { ShoppingUIMessage } from "@/lib/tools";
+import { ReturnStatus } from "./return-status";
 
 interface ShoppingToolPartProps {
   part: ShoppingUIMessage["parts"][number];
@@ -19,6 +20,7 @@ const PROGRESS_LABELS = {
   "tool-searchProducts": "Searching products…",
   "tool-getAllCategories": "Checking categories…",
   "tool-getProductDetails": "Looking up the details…",
+  "tool-returnOrder": "Filing your return…",
 } as const;
 
 export function ShoppingToolPart({ part, onSend }: ShoppingToolPartProps) {
@@ -26,6 +28,7 @@ export function ShoppingToolPart({ part, onSend }: ShoppingToolPartProps) {
     case "tool-searchProducts":
     case "tool-getAllCategories":
     case "tool-getProductDetails":
+    case "tool-returnOrder":
       break;
     default:
       return null;
@@ -38,7 +41,9 @@ export function ShoppingToolPart({ part, onSend }: ShoppingToolPartProps) {
     if (isInputError(part.errorText)) return null;
     return (
       <Notice tone="error">
-        The store isn’t responding right now. Please try again in a moment.
+        {part.type === "tool-returnOrder"
+          ? "We couldn’t file your return right now. Please try again in a moment."
+          : "The store isn’t responding right now. Please try again in a moment."}
       </Notice>
     );
   }
@@ -86,5 +91,8 @@ export function ShoppingToolPart({ part, onSend }: ShoppingToolPartProps) {
           ))}
         </div>
       );
+
+    case "tool-returnOrder":
+      return <ReturnStatus result={part.output} />;
   }
 }

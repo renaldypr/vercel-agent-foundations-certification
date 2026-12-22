@@ -1,9 +1,4 @@
-export type OrderStatus =
-  | "pending"
-  | "paid"
-  | "shipped"
-  | "delivered"
-  | "cancelled";
+export type OrderStatus = "paid" | "fulfilled" | "cancelled";
 export type ReturnStatus = "pending" | "approved" | "rejected" | "processed";
 export type ReturnDecision = "approved" | "rejected" | null;
 
@@ -123,6 +118,7 @@ export interface OrderItem {
   quantity: number;
   unitPrice: number;
   lineTotal: number;
+  product?: Product;
 }
 
 export interface Order {
@@ -226,9 +222,9 @@ export interface Return {
   callback: string | null;
   items: { productId: string; quantity: number }[];
   reason: string;
-  status: "pending" | "approved" | "rejected" | "processed";
+  status: BackOfficeReturnStatus;
   scheduledFireAt: string;
-  decision: "approved" | "rejected" | null;
+  decision: BackOfficeReturnDecision | null;
   refundAmount: number | null;
   notes: string | null;
   createdAt: string;
@@ -238,7 +234,7 @@ export interface Return {
     id: string;
     total: number;
     status: string;
-  };
+  } | null;
 }
 
 export interface RefundPreauthorization {
