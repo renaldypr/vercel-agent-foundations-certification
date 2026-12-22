@@ -1,3 +1,5 @@
+import type { NextRequest } from "next/server";
+
 /**
  * Shared constants for the demo-grade admin gate.
  *
@@ -12,3 +14,7 @@
  */
 export const ADMIN_PASSWORD = "letmeinadminagent";
 export const ADMIN_COOKIE_NAME = "admin_auth";
+
+export function isAdminRequest(request: NextRequest): boolean {
+  return request.cookies.get(ADMIN_COOKIE_NAME)?.value === ADMIN_PASSWORD;
+}
