@@ -6,8 +6,13 @@
  * Workshop docs: https://ship-sf-agent-foundations-docs.vercel.app/docs/workflow
  */
 
-export const POST = async () =>
-  new Response(
-    "Not implemented yet — finish the Workflows workshop step to enable this route.",
-    { status: 501 },
-  );
+import { resumeChat } from "@/lib/chat-server";
+import { shoppingChat } from "@/lib/workflows/chat-flow";
+
+export async function GET(
+  request: Request,
+  { params }: { params: Promise<{ id: string }> },
+) {
+  const { id } = await params;
+  return resumeChat(request, id, shoppingChat);
+}
