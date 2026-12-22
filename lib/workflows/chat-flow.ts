@@ -7,7 +7,7 @@ import {
   SHOPPING_MODEL,
 } from "@/lib/agent";
 import { shoppingTools } from "@/lib/tools";
-import { runChatAgent } from "./run-chat-agents";
+import { runChatAgent } from "./run-chat-agent";
 
 export async function shoppingChat(messages: UIMessage[]): Promise<void> {
   "use workflow";

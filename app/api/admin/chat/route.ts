@@ -9,8 +9,14 @@
  * Workshop docs: https://ship-sf-agent-foundations-docs.vercel.app/docs/admin-setup
  */
 
-export const POST = async () =>
-  new Response(
-    "Not implemented yet — finish the Admin Agent Setup workshop step to enable this route.",
-    { status: 501 },
-  );
+import type { NextRequest } from "next/server";
+import { isAdminRequest } from "@/lib/admin-auth";
+import { startChat } from "@/lib/chat-server";
+import { adminChat } from "@/lib/workflows/admin-chat-flow";
+
+export async function POST(request: NextRequest) {
+  if (!isAdminRequest(request)) {
+    return Response.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  return startChat(request, "admin-chat", adminChat);
+}
